@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mahi Talks</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f0f1a; color: #fff; height: 100vh; overflow: hidden; }
+
+  .auth-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; background: linear-gradient(135deg, #0f0f1a 0%, #1a1030 100%); }
+  .logo { font-size: 36px; font-weight: 800; background: linear-gradient(90deg, #a78bfa, #60a5fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px; letter-spacing: -1px; }
+  .logo-sub { font-size: 13px; color: #6b7280; margin-bottom: 36px; letter-spacing: 2px; text-transform: uppercase; }
+  .auth-card { background: #1c1c2e; border: 1px solid #2e2e4e; border-radius: 20px; padding: 32px; width: 100%; max-width: 380px; }
+  .auth-card h2 { font-size: 20px; font-weight: 700; margin-bottom: 24px; color: #e2e8f0; }
+  .field { margin-bottom: 16px; }
+  .field label { font-size: 12px; color: #9ca3af; margin-bottom: 6px; display: block; letter-spacing: 0.5px; }
+  .field input { width: 100%; padding: 12px 14px; background: #0f0f1a; border: 1px solid #2e2e4e; border-radius: 10px; color: #fff; font-size: 14px; outline: none; transition: border 0.2s; }
+  .field input:focus { border-color: #a78bfa; }
+  .btn-primary { width: 100%; padding: 13px; background: linear-gradient(90deg, #7c3aed, #2563eb); border: none; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+  .btn-primary:hover { opacity: 0.9; }
+  .auth-switch { text-align: center; margin-top: 18px; font-size: 13px; color: #6b7280; }
+  .auth-switch span { color: #a78bfa; cursor: pointer; font-weight: 500; }
+  .auth-switch span:hover { text-decoration: underline; }
+  .error-msg { background: #2d1f1f; border: 1px solid #7f1d1d; color: #fca5a5; font-size: 12px; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; display: none; }
+
+  .app { display: none; height: 100vh; flex-direction: column; background: #0f0f1a; }
+  .app.active { display: flex; }
+
+  .topbar { display: flex; align-items: center; padding: 14px 18px; background: #1c1c2e; border-bottom: 1px solid #2e2e4e; gap: 12px; flex-shrink: 0; }
+  .topbar-logo { font-size: 20px; font-weight: 800; background: linear-gradient(90deg, #a78bfa, #60a5fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; flex: 1; }
+  .avatar-sm { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .username-display { font-size: 13px; color: #9ca3af; }
+  .logout-btn { font-size: 12px; color: #6b7280; cursor: pointer; padding: 5px 10px; border: 1px solid #2e2e4e; border-radius: 6px; }
+  .logout-btn:hover { color: #a78bfa; border-color: #a78bfa; }
+
+  .chat-layout { display: flex; flex: 1; overflow: hidden; }
+
+  .sidebar { width: 260px; background: #151525; border-right: 1px solid #2e2e4e; display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-header { padding: 16px; border-bottom: 1px solid #2e2e4e; }
+  .sidebar-header h3 { font-size: 13px; font-weight: 600; color: #9ca3af; letter-spacing: 0.5px; text-transform: uppercase; }
+  .user-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .user-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; cursor: pointer; transition: background 0.15s; }
+  .user-item:hover, .user-item.active { background: #1c1c2e; }
+  .user-item .uname { font-size: 14px; font-weight: 500; color: #e2e8f0; }
+  .user-item .ustatus { font-size: 11px; color: #6b7280; }
+  .online-dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; flex-shrink: 0; margin-left: auto; }
+
+  .chat-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .chat-header { padding: 14px 20px; border-bottom: 1px solid #2e2e4e; display: flex; align-items: center; gap: 10px; flex-shrink: 0; background: #151525; }
+  .chat-header .chat-name { font-size: 15px; font-weight: 600; }
+  .chat-header .chat-sub { font-size: 12px; color: #22c55e; }
+  .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { display: flex; flex-direction: column; max-width: 68%; }
+  .msg.mine { align-self: flex-end; align-items: flex-end; }
+  .msg.theirs { align-self: flex-start; align-items: flex-start; }
+  .msg-bubble { padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; }
+  .msg.mine .msg-bubble { background: linear-gradient(135deg, #7c3aed, #2563eb); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.theirs .msg-bubble { background: #1c1c2e; color: #e2e8f0; border-bottom-left-radius: 4px; border: 1px solid #2e2e4e; }
+  .msg-meta { font-size: 11px; color: #6b7280; margin-top: 3px; padding: 0 4px; }
+  .msg-sender { font-size: 11px; color: #a78bfa; margin-bottom: 2px; padding: 0 4px; }
+
+  .input-area { padding: 14px 18px; border-top: 1px solid #2e2e4e; display: flex; gap: 10px; align-items: center; background: #151525; flex-shrink: 0; }
+  .msg-input { flex: 1; padding: 11px 16px; background: #1c1c2e; border: 1px solid #2e2e4e; border-radius: 24px; color: #fff; font-size: 14px; outline: none; transition: border 0.2s; }
+  .msg-input:focus { border-color: #a78bfa; }
+  .send-btn { width: 42px; height: 42px; background: linear-gradient(135deg, #7c3aed, #2563eb); border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: transform 0.15s; }
+  .send-btn:hover { transform: scale(1.05); }
+  .send-btn svg { width: 18px; height: 18px; fill: #fff; }
+
+  .empty-chat { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4b5563; }
+  .empty-chat .icon { font-size: 48px; margin-bottom: 12px; }
+
+  .c1 { background: #7c3aed22; color: #a78bfa; }
+  .c2 { background: #0e749022; color: #67e8f9; }
+  .c3 { background: #16653422; color: #86efac; }
+  .c4 { background: #9a341222; color: #fdba74; }
+  .c5 { background: #1e3a8a22; color: #93c5fd; }
+
+  @media (max-width: 500px) {
+    .sidebar { width: 180px; }
+    .username-display { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIGN UP -->
+<div class="auth-screen" id="signup-screen">
+  <div class="logo">Mahi Talks</div>
+  <div class="logo-sub">Connect · Chat · Share</div>
+  <div class="auth-card">
+    <h2>Create your account</h2>
+    <div class="error-msg" id="signup-error"></div>
+    <div class="field"><label>YOUR NAME</label><input type="text" id="su-name" placeholder="e.g. Mahi" /></div>
+    <div class="field"><label>USERNAME</label><input type="text" id="su-user" placeholder="e.g. mahi123" /></div>
+    <div class="field"><label>PASSWORD</label><input type="password" id="su-pass" placeholder="min 4 characters" /></div>
+    <button class="btn-primary" onclick="signUp()">Create Account</button>
+    <div class="auth-switch">Already have an account? <span onclick="showLogin()">Sign in</span></div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="auth-screen" id="login-screen" style="display:none">
+  <div class="logo">Mahi Talks</div>
+  <div class="logo-sub">Connect · Chat · Share</div>
+  <div class="auth-card">
+    <h2>Welcome back</h2>
+    <div class="error-msg" id="login-error"></div>
+    <div class="field"><label>USERNAME</label><input type="text" id="li-user" placeholder="your username" /></div>
+    <div class="field"><label>PASSWORD</label><input type="password" id="li-pass" placeholder="your password" /></div>
+    <button class="btn-primary" onclick="login()">Sign In</button>
+    <div class="auth-switch">New here? <span onclick="showSignup()">Create account</span></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="topbar-logo">Mahi Talks</div>
+    <div class="username-display" id="topbar-name"></div>
+    <div class="avatar-sm c1" id="topbar-avatar"></div>
+    <div class="logout-btn" onclick="logout()">Sign out</div>
+  </div>
+  <div class="chat-layout">
+    <div class="sidebar">
+      <div class="sidebar-header"><h3>People</h3></div>
+      <div class="user-list" id="user-list"></div>
+    </div>
+    <div class="chat-area" id="chat-area">
+      <div class="empty-chat">
+        <div class="icon">💬</div>
+        <p>Select a person to start chatting</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function getUsers() { try { return JSON.parse(localStorage.getItem('mt_users') || '{}'); } catch(e) { return {}; } }
+  function saveUsers(u) { localStorage.setItem('mt_users', JSON.stringify(u)); }
+  function getMessages() { try { return JSON.parse(localStorage.getItem('mt_msgs') || '{}'); } catch(e) { return {}; } }
+  function saveMessages(m) { localStorage.setItem('mt_msgs', JSON.stringify(m)); }
+  function getSession() { return localStorage.getItem('mt_session'); }
+  function setSession(u) { localStorage.setItem('mt_session', u); }
+
+  const colors = ['c1','c2','c3','c4','c5'];
+  let currentUser = null;
+  let chatWith = null;
+
+  function chatKey(a, b) { return [a,b].sort().join('__'); }
+  function initials(name) { return name.slice(0,2).toUpperCase(); }
+  function getColor(u) {
+    const users = getUsers();
+    return users[u]?.color || 'c1';
+  }
+  function timeStr(ts) {
+    const d = new Date(ts);
+    return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+  }
+  function escHtml(t) {
+    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function showLogin() {
+    document.getElementById('signup-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+  }
+  function showSignup() {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('signup-screen').style.display = 'flex';
+  }
+
+  function signUp() {
+    const name = document.getElementById('su-name').value.trim();
+    const user = document.getElementById('su-user').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+    const pass = document.getElementById('su-pass').value;
+    const err = document.getElementById('signup-error');
+    err.style.display = 'none';
+    if (!name || !user || !pass) { err.textContent = 'Please fill in all fields.'; err.style.display='block'; return; }
+    if (pass.length < 4) { err.textContent = 'Password must be at least 4 characters.'; err.style.display='block'; return; }
+    let users = getUsers();
+    if (users[user]) { err.textContent = 'Username already taken. Try another.'; err.style.display='block'; return; }
+    users[user] = { name, password: pass, color: colors[Object.keys(users).length % 5] };
+    saveUsers(users);
+    setSession(user);
+    startApp(user);
+  }
+
+  function login() {
+    const user = document.getElementById('li-user').value.trim().toLowerCase();
+    const pass = document.getElementById('li-pass').value;
+    const err = document.getElementById('login-error');
+    err.style.display = 'none';
+    const users = getUsers();
+    if (!users[user] || users[user].password !== pass) {
+      err.textContent = 'Wrong username or password.';
+      err.style.display='block';
+      return;
+    }
+    setSession(user);
+    startApp(user);
+  }
+
+  function logout() {
+    localStorage.removeItem('mt_session');
+    currentUser = null; chatWith = null;
+    document.getElementById('app').classList.remove('active');
+    document.getElementById('signup-screen').style.display = 'flex';
+  }
+
+  function startApp(user) {
+    currentUser = user;
+    document.getElementById('signup-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').classList.add('active');
+    const users = getUsers();
+    const uname = users[user]?.name || user;
+    document.getElementById('topbar-name').textContent = '@' + user;
+    const av = document.getElementById('topbar-avatar');
+    av.textContent = initials(uname);
+    av.className = 'avatar-sm ' + getColor(user);
+    renderUserList();
+  }
+
+  function renderUserList() {
+    const list = document.getElementById('user-list');
+    const users = getUsers();
+    list.innerHTML = '';
+    Object.entries(users).forEach(([uname, data]) => {
+      if (uname === currentUser) return;
+      const div = document.createElement('div');
+      div.className = 'user-item' + (chatWith === uname ? ' active' : '');
+      div.onclick = () => openChat(uname);
+      div.innerHTML = `
+        <div class="avatar-sm ${getColor(uname)}" style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;">${initials(data.name)}</div>
+        <div>
+          <div class="uname">${escHtml(data.name)}</div>
+          <div class="ustatus">@${escHtml(uname)}</div>
+        </div>
+        <div class="online-dot"></div>
+      `;
+      list.appendChild(div);
+    });
+    if (list.innerHTML === '') {
+      list.innerHTML = '<div style="padding:16px;font-size:13px;color:#4b5563;text-align:center">No other users yet.<br>Share this app with friends!</div>';
+    }
+  }
+
+  function openChat(user) {
+    chatWith = user;
+    renderUserList();
+    const users = getUsers();
+    const data = users[user];
+    const area = document.getElementById('chat-area');
+    area.innerHTML = `
+      <div class="chat-header">
+        <div class="avatar-sm ${getColor(user)}" style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;">${initials(data.name)}</div>
+        <div>
+          <div class="chat-name">${escHtml(data.name)}</div>
+          <div class="chat-sub">online</div>
+        </div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="input-area">
+        <input class="msg-input" id="msg-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMsg()" />
+        <button class="send-btn" onclick="sendMsg()">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    `;
+    renderMessages();
+  }
+
+  function renderMessages() {
+    const msgs = getMessages();
+    const key = chatKey(currentUser, chatWith);
+    const list = msgs[key] || [];
+    const container = document.getElementById('messages');
+    if (!container) return;
+    container.innerHTML = '';
+    if (list.length === 0) {
+      container.innerHTML = '<div style="text-align:center;color:#4b5563;font-size:13px;margin-top:40px">No messages yet. Say hello! 👋</div>';
+      return;
+    }
+    const users = getUsers();
+    list.forEach(m => {
+      const mine = m.from === currentUser;
+      const senderName = users[m.from]?.name || m.from;
+      const div = document.createElement('div');
+      div.className = 'msg ' + (mine ? 'mine' : 'theirs');
+      div.innerHTML = (mine ? '' : `<div class="msg-sender">${escHtml(senderName)}</div>`) +
+        `<div class="msg-bubble">${escHtml(m.text)}</div>` +
+        `<div class="msg-meta">${timeStr(m.ts)}</div>`;
+      container.appendChild(div);
+    });
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function sendMsg() {
+    const inp = document.getElementById('msg-input');
+    if (!inp) return;
+    const text = inp.value.trim();
+    if (!text || !chatWith) return;
+    inp.value = '';
+    let msgs = getMessages();
+    const key = chatKey(currentUser, chatWith);
+    if (!msgs[key]) msgs[key] = [];
+    msgs[key].push({ from: currentUser, text, ts: Date.now() });
+    saveMessages(msgs);
+    renderMessages();
+  }
+
+  // Auto-refresh messages every 2 seconds (for same browser tab switching)
+  setInterval(() => { if (chatWith) renderMessages(); }, 2000);
+
+  // Init
+  const sess = getSession();
+  if (sess && getUsers()[sess]) {
+    startApp(sess);
+  }
+</script>
+</body>
+</html>
